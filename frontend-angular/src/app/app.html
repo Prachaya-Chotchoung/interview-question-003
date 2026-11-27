@@ -1,0 +1,418 @@
+<div class="app-shell">
+  <aside class="sidebar">
+    <a class="brand" href="#" aria-label="example.com หน้าหลัก" (click)="$event.preventDefault(); openPage('overview')">
+      <span class="brand-mark">e</span>
+      <span class="brand-name">example<span>.com</span></span>
+    </a>
+
+    <div class="sidebar-section-label">เมนูหลัก</div>
+    <nav class="side-nav" aria-label="เมนูหลัก">
+      <button class="nav-link" type="button" [class.active]="activePage() === 'overview'" [attr.aria-current]="activePage() === 'overview' ? 'page' : null" (click)="openPage('overview')">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>
+        <span>ภาพรวม</span>
+      </button>
+      <div class="sidebar-section-label sidebar-section-role">สำหรับผู้ใช้งานทั่วไป</div>
+      <button class="nav-link" type="button" [class.active]="activePage() === 'create'" [attr.aria-current]="activePage() === 'create' ? 'page' : null" (click)="openPage('create')">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.75h7l5 5v11.5H7a2 2 0 0 1-2-2v-12a2.5 2.5 0 0 1 2-2.5Z"/><path d="M14 4v5h5M12 12v5M9.5 14.5h5"/></svg>
+        <span>สร้างเอกสาร</span>
+      </button>
+      <div class="sidebar-section-label sidebar-section-role">สำหรับผู้อนุมัติ</div>
+      <button class="nav-link" type="button" [class.active]="activePage() === 'approvals'" [attr.aria-current]="activePage() === 'approvals' ? 'page' : null" (click)="openPage('approvals')">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.75h7l5 5v11.5H7a2 2 0 0 1-2-2v-12a2.5 2.5 0 0 1 2-2.5Z"/><path d="M14 4v5h5M9 13h6M9 16.5h6"/></svg>
+        <span>อนุมัติเอกสาร</span>
+        <span class="nav-count">{{ counts().pending }}</span>
+      </button>
+      <button class="nav-link" type="button" [class.active]="activePage() === 'history'" [attr.aria-current]="activePage() === 'history' ? 'page' : null" (click)="openPage('history')">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></svg>
+        <span>ประวัติรายการ</span>
+      </button>
+    </nav>
+  </aside>
+
+  <main class="main-content">
+    <header class="topbar">
+      <div class="breadcrumb">
+        <span>หน้าหลัก</span><span class="breadcrumb-divider">/</span>
+        <strong>{{ activePage() === 'overview' ? 'ภาพรวม' : activePage() === 'create' ? 'สร้างเอกสาร' : activePage() === 'history' ? 'ประวัติรายการ' : 'อนุมัติเอกสาร' }}</strong>
+      </div>
+      <div class="topbar-actions">
+        <span class="today-label">{{ todayLabel }}</span>
+        <span class="top-avatar">ส</span>
+      </div>
+    </header>
+
+    <div class="page-content">
+      @if (activePage() === 'overview') {
+        <section class="page-heading">
+          <div>
+            <div class="eyebrow"><span class="eyebrow-dot"></span> IT WORKFLOW <span class="eyebrow-divider">/</span> OVERVIEW</div>
+            <h1>ภาพรวม</h1>
+            <p>ดูภาพรวมจำนวนคำขอและสถานะการอนุมัติแยกตามเดือน</p>
+          </div>
+          <button class="overview-export-button" type="button" [disabled]="loading() || !!loadError() || exportingReport()" (click)="exportOverviewPdf()">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m0 0 4-4m-4 4-4-4M5 17v4h14v-4"/></svg>
+            {{ exportingReport() ? 'กำลังสร้าง PDF...' : 'ส่งออกรายงาน PDF' }}
+          </button>
+        </section>
+
+        <div #overviewReport class="overview-report">
+          @if (exportingReport()) {
+            <div class="overview-report-export-heading">
+              <strong>รายงานภาพรวมคำขอจัดซื้อ</strong><span>ปี {{ overviewYear() }}</span>
+            </div>
+          }
+          <section class="stats-grid" aria-label="สรุปสถานะเอกสาร">
+            <button class="stat-card" type="button" (click)="openApprovals('all')">
+              <span class="stat-icon stat-icon-slate"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.75h7l5 5v11.5H7a2 2 0 0 1-2-2v-12a2.5 2.5 0 0 1 2-2.5Z"/><path d="M14 4v5h5M9 13h6M9 16.5h6"/></svg></span>
+              <span class="stat-copy"><span>เอกสารทั้งหมด</span><strong>{{ counts().all }}</strong></span>
+              <span class="stat-trend">รายการ</span>
+            </button>
+            <button class="stat-card" type="button" (click)="openApprovals('pending')">
+              <span class="stat-icon stat-icon-amber"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></svg></span>
+              <span class="stat-copy"><span>รออนุมัติ</span><strong>{{ counts().pending }}</strong></span>
+              <span class="stat-trend trend-amber">ต้องดำเนินการ</span>
+            </button>
+            <button class="stat-card" type="button" (click)="openApprovals('approved')">
+              <span class="stat-icon stat-icon-green"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg></span>
+              <span class="stat-copy"><span>อนุมัติแล้ว</span><strong>{{ counts().approved }}</strong></span>
+              <span class="stat-trend trend-green">เรียบร้อย</span>
+            </button>
+            <button class="stat-card" type="button" (click)="openApprovals('rejected')">
+              <span class="stat-icon stat-icon-red"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg></span>
+              <span class="stat-copy"><span>ไม่อนุมัติ</span><strong>{{ counts().rejected }}</strong></span>
+              <span class="stat-trend trend-red">ไม่ผ่านการพิจารณา</span>
+            </button>
+          </section>
+
+          <section class="stacked-chart-panel">
+            <header class="stacked-chart-heading">
+              <div>
+                <h2>สรุปคำขอตามสถานะรายเดือน</h2>
+                <p>นับเอกสารตามเดือนที่ขอ และจัดกลุ่มตามสถานะปัจจุบัน</p>
+              </div>
+              <div class="chart-toolbar">
+                <div class="chart-mode-tabs" role="tablist" aria-label="รูปแบบกราฟ">
+                  <button class="chart-mode-tab" [class.chart-mode-tab-active]="chartMode() === 'area'" type="button" role="tab" [attr.aria-selected]="chartMode() === 'area'" (click)="chartMode.set('area')">Area</button>
+                  <button class="chart-mode-tab" [class.chart-mode-tab-active]="chartMode() === 'stack'" type="button" role="tab" [attr.aria-selected]="chartMode() === 'stack'" (click)="chartMode.set('stack')">Stack</button>
+                </div>
+                <div class="stacked-chart-year-controls" aria-label="เลือกปีที่แสดง">
+                  <button class="stacked-chart-nav-button" type="button" aria-label="ปีก่อนหน้า" (click)="shiftOverviewYear(-1)">‹</button>
+                  <strong>{{ overviewYear() }}</strong>
+                  <button class="stacked-chart-nav-button" type="button" aria-label="ปีถัดไป" (click)="shiftOverviewYear(1)">›</button>
+                  <button class="stacked-chart-current-button" type="button" (click)="showCurrentOverviewYear()">ปีนี้</button>
+                </div>
+              </div>
+            </header>
+            <div class="stacked-chart-legend" aria-label="คำอธิบายสถานะ">
+              <span><i class="stacked-legend-pending"></i>รออนุมัติ</span>
+              <span><i class="stacked-legend-approved"></i>อนุมัติแล้ว</span>
+              <span><i class="stacked-legend-rejected"></i>ไม่อนุมัติ</span>
+              @if (chartMode() === 'area') {
+                <span><i class="area-total-legend-line"></i>รวมทั้งหมด</span>
+              }
+            </div>
+            @if (loading() && documents().length === 0) {
+              <div class="stacked-chart-message">กำลังโหลดรายการเอกสาร...</div>
+            } @else if (loadError()) {
+              <div class="stacked-chart-message">
+                <strong>ไม่สามารถโหลดข้อมูลจาก API</strong><span>{{ loadError() }}</span>
+                <button class="cancel-button btn btn-outline-secondary" type="button" [disabled]="loading()" (click)="refreshDocuments()">ลองอีกครั้ง</button>
+              </div>
+            } @else if (!hasYearDocuments()) {
+              <div class="stacked-chart-message"><strong>ไม่มีรายการในปีนี้</strong><span>เลือกปีอื่นเพื่อดูสรุปจำนวนคำขอ</span></div>
+            } @else {
+              <div class="stacked-chart-scroll">
+                <svg class="stacked-chart" viewBox="0 0 900 300" role="img" [attr.aria-label]="(chartMode() === 'area' ? 'Area chart' : 'Stack chart') + ' แสดงจำนวนเอกสารแต่ละสถานะ ปี ' + overviewYear()">
+                  @for (tick of chartTicks(); track tick) {
+                    <line x1="58" x2="870" [attr.y1]="chartY(tick)" [attr.y2]="chartY(tick)" class="stacked-chart-gridline"/>
+                    <text x="46" [attr.y]="chartY(tick) + 3" class="stacked-chart-axis-label" text-anchor="end">{{ tick }}</text>
+                  }
+                  <line x1="58" x2="870" y1="245" y2="245" class="stacked-chart-baseline"/>
+                  @if (chartMode() === 'area') {
+                    @for (series of areaChartSeries(); track series.status) {
+                      <path [attr.d]="series.areaPath" [class]="'area-series-fill area-series-fill-' + series.status"/>
+                      <path [attr.d]="series.linePath" [class]="'area-series-line area-series-line-' + series.status"/>
+                      @for (point of series.points; track point.label) {
+                        <circle [attr.cx]="point.x" [attr.cy]="point.y" r="3" [class]="'area-series-point area-series-point-' + series.status">
+                          <title>{{ point.label }}: {{ point.count }} รายการ{{ pointStatusLabel(series.status) }}</title>
+                        </circle>
+                      }
+                    }
+                    <path [attr.d]="areaTotalSeries().linePath" class="area-total-line"/>
+                    @for (point of areaTotalSeries().points; track point.label) {
+                      <circle [attr.cx]="point.x" [attr.cy]="point.y" r="4" class="area-total-point">
+                        <title>{{ point.label }}: {{ point.count }} รายการรวมทั้งหมด</title>
+                      </circle>
+                    }
+                  } @else {
+                    @for (month of stackedChartMonths(); track month.label) {
+                      @for (segment of month.segments; track segment.status) {
+                        @if (segment.count > 0) {
+                          <rect [attr.x]="month.x" [attr.y]="segment.y" width="38" [attr.height]="segment.height" [class]="'stacked-segment stacked-segment-' + segment.status" rx="3">
+                            <title>{{ month.label }}: {{ segment.count }} รายการ{{ pointStatusLabel(segment.status) }}</title>
+                          </rect>
+                        }
+                        @if (segment.count > 0 && segment.height >= 20) {
+                          <text [attr.x]="month.x + 19" [attr.y]="segment.y + segment.height / 2 + 3" class="stacked-chart-segment-label" text-anchor="middle">{{ segment.count }}</text>
+                        }
+                      }
+                      @if (month.total > 0) {
+                        <text [attr.x]="month.x + 19" [attr.y]="chartY(month.total) - 7" class="stacked-chart-total-label" text-anchor="middle">{{ month.total }}</text>
+                      }
+                    }
+                  }
+                  @for (month of monthlyStatusCounts(); track month.label) {
+                    <text [attr.x]="month.x + 19" y="270" class="stacked-chart-month-label" text-anchor="middle">{{ month.label }}</text>
+                  }
+                </svg>
+              </div>
+            }
+            <footer class="stacked-chart-footer"><span>รวม {{ counts().all }} รายการ</span><span>จำนวนรายการ</span></footer>
+          </section>
+        </div>
+      } @else if (activePage() === 'approvals' || activePage() === 'history') {
+        @if (activePage() === 'approvals') {
+          <section class="page-heading">
+            <div>
+              <div class="eyebrow"><span class="eyebrow-dot"></span> IT WORKFLOW <span class="eyebrow-divider">/</span> APPROVALS</div>
+              <h1>อนุมัติเอกสาร</h1><p>ตรวจสอบและจัดการคำขอจากพนักงานในองค์กร</p>
+            </div>
+          </section>
+          <section class="stats-grid" aria-label="สรุปสถานะเอกสาร">
+            <button class="stat-card" [class.stat-card-active]="activeFilter() === 'all'" type="button" (click)="activeFilter.set('all')">
+              <span class="stat-icon stat-icon-slate"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.75h7l5 5v11.5H7a2 2 0 0 1-2-2v-12a2.5 2.5 0 0 1 2-2.5Z"/><path d="M14 4v5h5M9 13h6M9 16.5h6"/></svg></span>
+              <span class="stat-copy"><span>เอกสารทั้งหมด</span><strong>{{ counts().all }}</strong></span><span class="stat-trend">รายการ</span>
+            </button>
+            <button class="stat-card" [class.stat-card-active]="activeFilter() === 'pending'" type="button" (click)="activeFilter.set('pending')">
+              <span class="stat-icon stat-icon-amber"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></svg></span>
+              <span class="stat-copy"><span>รออนุมัติ</span><strong>{{ counts().pending }}</strong></span><span class="stat-trend trend-amber">ต้องดำเนินการ</span>
+            </button>
+            <button class="stat-card" [class.stat-card-active]="activeFilter() === 'approved'" type="button" (click)="activeFilter.set('approved')">
+              <span class="stat-icon stat-icon-green"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg></span>
+              <span class="stat-copy"><span>อนุมัติแล้ว</span><strong>{{ counts().approved }}</strong></span><span class="stat-trend trend-green">เรียบร้อย</span>
+            </button>
+            <button class="stat-card" [class.stat-card-active]="activeFilter() === 'rejected'" type="button" (click)="activeFilter.set('rejected')">
+              <span class="stat-icon stat-icon-red"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg></span>
+              <span class="stat-copy"><span>ไม่อนุมัติ</span><strong>{{ counts().rejected }}</strong></span><span class="stat-trend trend-red">ไม่ผ่านการพิจารณา</span>
+            </button>
+          </section>
+        } @else {
+          <section class="page-heading">
+            <div>
+              <div class="eyebrow"><span class="eyebrow-dot"></span> IT WORKFLOW <span class="eyebrow-divider">/</span> HISTORY</div>
+              <h1>ประวัติรายการ</h1><p>รายการเอกสารทั้งหมด รวมทั้งรายการที่รออนุมัติ อนุมัติแล้ว และไม่อนุมัติ</p>
+            </div>
+          </section>
+        }
+
+        <section class="table-panel">
+          <div class="panel-heading">
+            <div class="panel-title">
+              <h2>{{ activePage() === 'history' ? 'รายการเอกสารทั้งหมด' : 'รายการคำขอ' }}</h2>
+              <span class="result-count">{{ displayDocuments().length }} รายการ</span>
+            </div>
+            <label class="search-box">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg>
+              <input #searchInput [ngModel]="searchQuery()" (ngModelChange)="searchQuery.set($event)" class="form-control" type="search" placeholder="ค้นหาเอกสาร..." aria-label="ค้นหาเอกสาร"/>
+              <kbd>⌘ K</kbd>
+            </label>
+          </div>
+
+          @if (activePage() === 'approvals') {
+            <div class="filter-row">
+              <div class="filter-tabs" role="tablist" aria-label="กรองตามสถานะ">
+                @for (tab of statusTabs; track tab.id) {
+                  <button class="filter-tab" [class.filter-tab-active]="activeFilter() === tab.id" type="button" role="tab" [attr.aria-selected]="activeFilter() === tab.id" (click)="activeFilter.set(tab.id)">
+                    {{ tab.label }} <span>{{ tab.count }}</span>
+                  </button>
+                }
+              </div>
+              <div class="table-actions">
+                @if (selectedPendingCount() > 0) { <span class="selected-label">เลือก {{ selectedPendingCount() }} รายการ</span> }
+                <button class="action-button reject-button btn btn-outline-danger" type="button" [disabled]="loading() || !!loadError() || selectedPendingCount() === 0" (click)="openDecision('reject')">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg>ไม่อนุมัติ
+                </button>
+                <button class="action-button approve-button btn btn-success" type="button" [disabled]="loading() || !!loadError() || selectedPendingCount() === 0" (click)="openDecision('approve')">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg>อนุมัติ
+                </button>
+              </div>
+            </div>
+          }
+
+          <div class="table-scroll">
+            <table class="table table-hover align-middle mb-0">
+              <thead>
+                <tr>
+                  @if (activePage() === 'approvals') {
+                    <th class="checkbox-column"><input type="checkbox" [checked]="allVisibleSelected()" [disabled]="visiblePendingIds().length === 0" aria-label="เลือกรายการรออนุมัติทั้งหมด" (change)="toggleVisibleSelection()"/></th>
+                  }
+                  <th>เอกสาร</th><th>ผู้ขอ / หน่วยงาน</th><th>ผู้จำหน่าย</th><th>มูลค่า</th><th>วันที่ส่ง</th><th>สถานะ</th>
+                  @if (activePage() === 'approvals') { <th class="row-action-column"><span class="sr-only">รายละเอียด</span></th> }
+                </tr>
+              </thead>
+              <tbody>
+                @for (doc of displayDocuments(); track doc.id) {
+                  <tr class="document-row" tabindex="0" [attr.aria-label]="'เปิดรายละเอียด ' + doc.documentNo" (click)="openDetails(doc)" (keydown.enter)="openDetails(doc)" (keydown.space)="$event.preventDefault(); openDetails(doc)">
+                    @if (activePage() === 'approvals') {
+                      <td class="checkbox-column"><input type="checkbox" [checked]="selectedIds().includes(doc.id)" [disabled]="doc.status !== 'pending'" [attr.aria-label]="'เลือกรายการ ' + doc.documentNo" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()" (change)="toggleSelection(doc.id)"/></td>
+                    }
+                    <td>
+                      <div class="document-cell">
+                        <span class="document-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.75h7l5 5v11.5H7a2 2 0 0 1-2-2v-12a2.5 2.5 0 0 1 2-2.5Z"/><path d="M14 4v5h5M9 13h6M9 16.5h4"/></svg></span>
+                        <span class="document-copy"><strong>{{ doc.title }}</strong><small>{{ doc.documentNo }}</small></span>
+                      </div>
+                    </td>
+                    <td><div class="requester-cell"><strong>{{ doc.requester }}</strong></div></td>
+                    <td><span class="category-label">{{ doc.supplier }}</span></td>
+                    <td class="date-cell">{{ formatCurrency(doc.amount, doc.currency) }}</td>
+                    <td class="date-cell">{{ doc.submittedAt }}</td>
+                    <td><span [class]="'status-badge status-' + doc.status"><i></i>{{ statusLabels[doc.status] }}</span></td>
+                    @if (activePage() === 'approvals') {
+                      <td class="row-action-column"><button class="more-button" type="button" [attr.aria-label]="'ดูรายละเอียด ' + doc.documentNo" title="ดูรายละเอียด" (click)="$event.stopPropagation(); openDetails(doc)" (keydown)="$event.stopPropagation()">···</button></td>
+                    }
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td [attr.colspan]="activePage() === 'approvals' ? 8 : 6" class="empty-state">
+                      @if (loading() && documents().length === 0) {
+                        <strong>กำลังโหลดรายการเอกสาร...</strong>
+                      } @else if (loadError()) {
+                        <strong>ไม่สามารถโหลดข้อมูลจาก API</strong><span>{{ loadError() }}</span>
+                        <button class="cancel-button btn btn-outline-secondary" type="button" [disabled]="loading()" (click)="refreshDocuments()">ลองอีกครั้ง</button>
+                      } @else {
+                        <span class="empty-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg></span>
+                        <strong>ไม่พบรายการเอกสาร</strong>
+                        <span>{{ activePage() === 'history' ? 'ลองค้นหาด้วยคำอื่น' : 'ลองค้นหาด้วยคำอื่นหรือเปลี่ยนตัวกรองสถานะ' }}</span>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <footer class="table-footer">
+            <span>แสดง <strong>{{ displayDocuments().length }}</strong> จาก <strong>{{ documents().length }}</strong> รายการ</span>
+            <span class="footer-updated"><i></i>ข้อมูลอัปเดตล่าสุด</span>
+          </footer>
+        </section>
+      } @else {
+        <section class="page-heading">
+          <div>
+            <div class="eyebrow"><span class="eyebrow-dot"></span> PROCUREMENT <span class="eyebrow-divider">/</span> NEW REQUEST</div>
+            <h1>สร้างเอกสารขออนุมัติ</h1>
+            <p>สำหรับผู้ใช้งานทั่วไป กรอกรายละเอียดเพื่อส่งคำขอให้ผู้มีอำนาจพิจารณา</p>
+          </div>
+        </section>
+        <section class="create-page-card">
+          <header class="modal-header modal-header-create create-page-card-heading">
+            <span class="modal-heading-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>
+            <div><h2>ข้อมูลคำขอซื้อ</h2><p>กรอกข้อมูลที่มีเครื่องหมาย <span>*</span> ให้ครบถ้วน</p></div>
+          </header>
+          <form class="create-form create-page-form" (ngSubmit)="submitCreateRequest()">
+            <div class="create-form-grid">
+              <div class="form-field document-number-field">
+                <span>เลขที่เอกสาร</span><output class="document-number-preview">{{ documentNumberPattern }}</output>
+                <small>running แยกตามเดือน ระบบกำหนดเลขจริงเมื่อส่งคำขอ</small>
+              </div>
+              <label class="form-field">
+                <span>วันที่ขอ <i>*</i></span><input name="requestDate" [(ngModel)]="createForm.requestDate" class="form-control" type="date" required/>
+              </label>
+              <label class="form-field form-field-wide">
+                <span>ชื่อรายการ / รายละเอียดการซื้อ <i>*</i></span><input name="title" [(ngModel)]="createForm.title" class="form-control" required maxlength="200" placeholder="ระบุรายการที่ต้องการจัดซื้อ"/>
+              </label>
+              <label class="form-field">
+                <span>ผู้จำหน่าย <i>*</i></span><input name="supplierName" [(ngModel)]="createForm.supplierName" class="form-control" required maxlength="200" placeholder="ชื่อบริษัทหรือร้านค้า"/>
+              </label>
+              <label class="form-field">
+                <span>ผู้ขอ / หน่วยงาน <i>*</i></span><input name="requestedBy" [(ngModel)]="createForm.requestedBy" class="form-control" required maxlength="150" placeholder="ชื่อผู้ขอหรือแผนก"/>
+              </label>
+              <label class="form-field">
+                <span>มูลค่า <i>*</i></span><input name="amount" [(ngModel)]="createForm.amount" class="form-control" type="number" min="0.01" step="0.01" required placeholder="0.00"/>
+              </label>
+              <label class="form-field">
+                <span>สกุลเงิน <i>*</i></span><input name="currency" [(ngModel)]="createForm.currency" class="form-control" required minlength="3" maxlength="3" pattern="[A-Za-z]{3}" title="กรอกสกุลเงิน 3 ตัวอักษร เช่น THB"/>
+              </label>
+              <label class="form-field form-field-wide">
+                <span>รายละเอียดเพิ่มเติม</span><textarea name="details" [(ngModel)]="createForm.details" class="form-control" maxlength="4000" rows="3" placeholder="ระบุเหตุผลหรือรายละเอียดประกอบคำขอ"></textarea>
+              </label>
+            </div>
+            @if (createError()) { <p class="create-error" role="alert">{{ createError() }}</p> }
+            <footer class="modal-footer create-page-footer">
+              <button class="cancel-button btn btn-outline-secondary" type="button" [disabled]="createSubmitting()" (click)="resetCreateForm()">ล้างข้อมูล</button>
+              <button class="confirm-button confirm-create btn btn-primary" type="submit" [disabled]="createSubmitting()">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                {{ createSubmitting() ? 'กำลังบันทึก...' : 'ส่งคำขออนุมัติ' }}
+              </button>
+            </footer>
+          </form>
+        </section>
+        <div class="create-page-note"><span class="note-icon">i</span><p>เมื่อส่งคำขอแล้ว เอกสารจะอยู่ในสถานะรออนุมัติ และผู้อนุมัติจะพิจารณารายการต่อไป</p></div>
+      }
+
+      <footer class="page-footer"><span>© {{ currentYear }} example.com</span><span>ระบบจัดการคำขอภายในองค์กร <span class="footer-dot">·</span> IT 03</span></footer>
+    </div>
+  </main>
+
+  @if (decision(); as currentDecision) {
+    <div class="modal-backdrop" (click)="closeDecision()" (keydown.escape)="closeDecision()">
+      <section class="decision-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" (click)="$event.stopPropagation()">
+        <header [class]="'modal-header modal-header-' + currentDecision">
+          <span class="modal-heading-icon">
+            @if (currentDecision === 'approve') {
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg>
+            } @else {
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg>
+            }
+          </span>
+          <div><h2 id="modal-title">{{ currentDecision === 'approve' ? 'ยืนยันการอนุมัติ' : 'ยืนยันการไม่อนุมัติ' }}</h2><p>{{ selectedPendingCount() }} รายการที่เลือก</p></div>
+          <button class="modal-close" type="button" aria-label="ปิดหน้าต่าง" (click)="closeDecision()">×</button>
+        </header>
+        <div class="modal-body">
+          <div class="modal-document-summary">
+            <span class="summary-document-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.75h7l5 5v11.5H7a2 2 0 0 1-2-2v-12a2.5 2.5 0 0 1 2-2.5Z"/><path d="M14 4v5h5"/></svg></span>
+            <div><strong>เอกสารที่เลือก</strong><span>ระบบจะอัปเดตสถานะให้ {{ selectedPendingCount() }} รายการ</span></div><span class="summary-count">{{ selectedPendingCount() }}</span>
+          </div>
+          <label class="reason-label" for="decision-reason">เหตุผล{{ currentDecision === 'approve' ? 'การอนุมัติ' : 'การไม่อนุมัติ' }} <span>*</span></label>
+          <textarea id="decision-reason" [ngModel]="reasonInput()" (ngModelChange)="reasonInput.set($event); modalError.set('')" class="form-control" [placeholder]="currentDecision === 'approve' ? 'ระบุเหตุผลหรือเงื่อนไขการอนุมัติ...' : 'ระบุเหตุผลในการไม่อนุมัติ เพื่อแจ้งให้ผู้ส่งคำขอทราบ...'" rows="4" maxlength="500"></textarea>
+          <div class="reason-meta"><span [class.input-error]="modalError()">{{ modalError() || 'ระบุเหตุผลเพื่อประกอบการพิจารณา' }}</span><span>{{ reasonInput().length }}/500</span></div>
+        </div>
+        <footer class="modal-footer">
+          <button class="cancel-button btn btn-outline-secondary" type="button" (click)="closeDecision()">ยกเลิก</button>
+          <button class="confirm-button btn" [class.confirm-approve]="currentDecision === 'approve'" [class.confirm-reject]="currentDecision === 'reject'" [disabled]="decisionSubmitting()" type="button" (click)="confirmDecision()">
+            {{ decisionSubmitting() ? 'กำลังบันทึก...' : currentDecision === 'approve' ? 'ยืนยันอนุมัติ' : 'ยืนยันไม่อนุมัติ' }}
+          </button>
+        </footer>
+      </section>
+    </div>
+  }
+
+  @if (selectedDocument(); as detail) {
+    <div class="modal-backdrop" (click)="closeDetails()" (keydown.escape)="closeDetails()">
+      <section class="decision-modal document-details-modal" role="dialog" aria-modal="true" aria-labelledby="document-details-title" (click)="$event.stopPropagation()">
+        <header class="modal-header modal-header-create">
+          <span class="modal-heading-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.75h7l5 5v11.5H7a2 2 0 0 1-2-2v-12a2.5 2.5 0 0 1 2-2.5Z"/><path d="M14 4v5h5M9 13h6M9 16.5h4"/></svg></span>
+          <div class="document-details-heading"><h2 id="document-details-title">{{ detail.title }}</h2><p>{{ detail.documentNo }}</p></div>
+          <button class="modal-close" type="button" aria-label="ปิดรายละเอียด" (click)="closeDetails()">×</button>
+        </header>
+        <div class="document-details-body">
+          <div class="document-details-status"><span [class]="'status-badge status-' + detail.status"><i></i>{{ statusLabels[detail.status] }}</span></div>
+          <dl class="document-details-grid">
+            <div><dt>เลขที่เอกสาร</dt><dd>{{ detail.documentNo }}</dd></div>
+            <div><dt>วันที่ขอ</dt><dd>{{ detail.submittedAt }}</dd></div>
+            <div><dt>ผู้ขอ / หน่วยงาน</dt><dd>{{ detail.requester }}</dd></div>
+            <div><dt>ผู้จำหน่าย</dt><dd>{{ detail.supplier }}</dd></div>
+            <div><dt>มูลค่า</dt><dd>{{ formatCurrency(detail.amount, detail.currency) }}</dd></div>
+          </dl>
+          <section class="document-details-section"><h3>รายละเอียดเพิ่มเติม</h3><p>{{ detail.details || 'ไม่มีรายละเอียดเพิ่มเติม' }}</p></section>
+          @if (detail.decisionReason) {
+            <section class="document-details-section document-decision-reason">
+              <h3>{{ detail.status === 'approved' ? 'เหตุผลการอนุมัติ' : detail.status === 'rejected' ? 'เหตุผลการไม่อนุมัติ' : 'หมายเหตุ' }}</h3>
+              <p>{{ detail.decisionReason }}</p>
+            </section>
+          }
+        </div>
+        <footer class="modal-footer"><button class="cancel-button btn btn-outline-secondary" type="button" (click)="closeDetails()">ปิด</button></footer>
+      </section>
+    </div>
+  }
+</div>

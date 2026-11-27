@@ -1,0 +1,15 @@
+**/node_modules/
+**/dist/
+**/bin/
+**/obj/
+**/.vs/
+**/.angular/
+**/.vscode/
+**/App_Data/
+**/appsettings.Development.json
+**/*.csproj.user
+**/*.db
+**/*.user
+**/.env
+**/.env.*
+!**/.env.example

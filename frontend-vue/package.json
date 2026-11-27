@@ -1,0 +1,24 @@
+{
+  "name": "example-com-it-03-approval",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vue-tsc -b && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "bootstrap": "^5.3.9",
+    "html2canvas": "^1.4.1",
+    "jspdf": "^4.2.1",
+    "sweetalert2": "^11.26.26",
+    "vue": "^3.5.13"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5.2.1",
+    "typescript": "~5.7.2",
+    "vite": "^6.0.7",
+    "vue-tsc": "^3.3.14"
+  }
+}
